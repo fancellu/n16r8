@@ -1,5 +1,11 @@
 # ESP32-S3 N16R8 USB dongle
 
+<p align="center">
+  <img src="docs/image.png" alt="Pocket-Dongle-S3-0.96: a clear USB stick case, the bare board with its 0.96 inch screen, and the back of the board showing the BOOT button and microSD slot" width="420">
+  <br>
+  <sub>Product photo from the AliExpress listing.</sub>
+</p>
+
 Notes on a USB-stick ESP32-S3 board bought from
 [AliExpress](https://www.aliexpress.com/item/1005008896509314.html). It's a **Pocket-Dongle-S3**
 (also sold as "Dongle-S3-0.96"). It looks almost the same as the
