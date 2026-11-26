@@ -1,0 +1,12 @@
+.pio/
+.venv/
+.cache/
+backup/
+*.bin
+compile_commands.json
+.clangd
+__pycache__/
+
+# Personal photos: only dino2.gif is committed
+assets/dino*.gif
+!assets/dino2.gif
