@@ -140,6 +140,7 @@ flash, octal PSRAM, and `Serial` over native USB.
 | [sdtool](src/sdtool/main.cpp) | Not a demo as such: lets the PC read and write the SD card over USB. See [SD tool](#sd-tool-readwrite-the-card-over-usb). |
 | [gif](src/gif/main.cpp) | Plays every `.gif` in the SD card's root folder, looping each one. BOOT skips to the next. With no card or no GIFs, it plays a demo GIF built into the firmware. Runs at 25 frames/s. |
 | [sysmon](src/sysmon/main.cpp) | A mini PC dashboard: CPU, RAM, GPU, VRAM and network with rolling sparklines, fed by [tools/sysmon.py](tools/sysmon.py). See [System monitor](#system-monitor). |
+| [fft](src/fft/main.cpp) | A 32-band audio spectrum of whatever the PC is playing, at 60 frames/s with peak-hold dots, fed by [tools/fft.py](tools/fft.py). See [Audio spectrum](#audio-spectrum). |
 
 With the venv active:
 
@@ -246,6 +247,34 @@ python tools/sysmon.py --rate 10    # samples per second, 1-10
 - **Protocol:** one text line per sample, e.g.
   `S cpu=23.4 ram=18.2/63.7 gpu=7 gt=40 vram=3.1/24.0 rx=12345 tx=6789`. Unknown fields are
   ignored, so it's easy to extend.
+
+### Audio spectrum
+
+[tools/fft.py](tools/fft.py) captures whatever Windows is playing (WASAPI loopback, so any
+app, no microphone), splits it into 32 bands from 40 Hz to 16 kHz, and sends them to the
+[fft firmware](src/fft/main.cpp) 60 times a second. The dongle draws colour bars with
+peak-hold dots that hang for a moment, then fall.
+
+```sh
+pio run -e fft -t upload
+python tools/fft.py               # keep it running; Ctrl+C to stop
+python tools/fft.py --print       # preview the bars in the terminal, no dongle needed
+python tools/fft.py --list        # audio devices and their numbers
+python tools/fft.py --device 12   # e.g. a microphone, to see claps and voices
+```
+
+- **BOOT** cycles the colours (by height, rainbow across the bands, plain cyan) and shows the
+  frame rates for 2 seconds: drawn frames, and frames received from the PC.
+- **Levels:** `--floor -60` and `--ceil -6` set the dB range from an empty bar to a full one.
+  `--tilt 3` boosts the high bands by 3 dB per octave above 1 kHz (and cuts the low ones),
+  because music has much less energy up there. Set it to 0 for a flat response.
+- **Protocol:** each frame is 33 bytes: `0xFF`, then 32 levels from 0 to 254. Levels never
+  reach 255, so the dongle can always find the start of a frame. That's about 2 KB/s, far
+  below the USB serial limit.
+- **Smoothness:** the dongle animates bars falling and peaks dropping by itself at 60 fps, so
+  it stays smooth even if the PC is a little late. The screen's SPI clock is raised to
+  40 MHz to make room for this.
+- Like the system monitor, **the daemon holds the COM port** and reconnects by itself.
 
 ### Editor setup (clangd)
 

@@ -1,6 +1,8 @@
 esptool==5.7.0
-platformio==6.2.0
-pillow==13.0.0
-pyserial==3.5
+numpy==2.5.5
 nvidia-ml-py==13.615.71
+pillow==13.0.0
+platformio==6.2.0
 psutil==7.2.2
+PyAudioWPatch==0.2.12.9
+pyserial==3.5
