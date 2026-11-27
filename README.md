@@ -139,6 +139,7 @@ flash, octal PSRAM, and `Serial` over native USB.
 | [sdcard](src/sdcard/main.cpp) | Mounts the SD card read-only and lists every file over serial, with a summary on screen. |
 | [sdtool](src/sdtool/main.cpp) | Not a demo as such: lets the PC read and write the SD card over USB. See [SD tool](#sd-tool-readwrite-the-card-over-usb). |
 | [gif](src/gif/main.cpp) | Plays every `.gif` in the SD card's root folder, looping each one. BOOT skips to the next. With no card or no GIFs, it plays a demo GIF built into the firmware. Runs at 25 frames/s. |
+| [sysmon](src/sysmon/main.cpp) | A mini PC dashboard: CPU, RAM, GPU, VRAM and network with rolling sparklines, fed by [tools/sysmon.py](tools/sysmon.py). See [System monitor](#system-monitor). |
 
 With the venv active:
 
@@ -212,6 +213,39 @@ Afterwards, flash whatever demo you want to run, e.g. `pio run -e gif -t upload`
 The vendor's own GIF example uses LVGL with TFT_eSPI. This demo uses the lighter
 [AnimatedGIF](https://github.com/bitbank2/AnimatedGIF) library, drawing through
 [lib/dongle_lcd](lib/dongle_lcd/dongle_lcd.h).
+
+### System monitor
+
+[tools/sysmon.py](tools/sysmon.py) sends the PC's stats to the
+[sysmon firmware](src/sysmon/main.cpp) five times a second, and the dongle shows them with
+about 20 seconds of history as sparklines. BOOT cycles through three views:
+
+| View | Top row | Bottom row |
+| --- | --- | --- |
+| 1 | CPU load % | RAM used / total GB |
+| 2 | GPU load % and temperature | VRAM used / total GB |
+| 3 | Download rate | Upload rate (sparklines scale to the busiest moment shown) |
+
+Values turn amber above 60% and red above 85%. GPU temperature turns amber at 54 °C and red
+at 77 °C (60% and 85% of 90 °C).
+
+```sh
+pio run -e sysmon -t upload
+python tools/sysmon.py              # keep it running; Ctrl+C to stop
+python tools/sysmon.py --print      # show what it would send, no dongle needed
+python tools/sysmon.py --rate 10    # samples per second, 1-10
+```
+
+- **Stats sources:** psutil for CPU, RAM and network. GPU stats come from NVML, so they
+  need an NVIDIA card. Without one, that view shows "n/a".
+- **No CPU temperature:** Windows only gives it to admin programs with a kernel driver
+  (e.g. LibreHardwareMonitor). The firmware shows it if the daemon sends a `ct=` field.
+- **The daemon holds the COM port.** Stop it before using the SD tool, the serial monitor or
+  uploading firmware. If the dongle is unplugged or reflashed, the daemon reconnects by itself.
+- **No data for 3 seconds:** the dongle shows "Waiting for PC".
+- **Protocol:** one text line per sample, e.g.
+  `S cpu=23.4 ram=18.2/63.7 gpu=7 gt=40 vram=3.1/24.0 rx=12345 tx=6789`. Unknown fields are
+  ignored, so it's easy to extend.
 
 ### Editor setup (clangd)
 
